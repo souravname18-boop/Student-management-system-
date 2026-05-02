@@ -1,0 +1,122 @@
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <iomanip>
+
+using namespace std;
+
+struct Student {
+    int id;
+    char name[50];
+    int age;
+    char course[50];
+};
+
+// Function to add a student record
+void addStudent() {
+    Student s;
+    ofstream outFile("students.dat", ios::binary | ios::app);
+
+    cout << "\nEnter ID: "; cin >> s.id;
+    cout << "Enter Name: "; cin.ignore(); cin.getline(s.name, 50);
+    cout << "Enter Age: "; cin >> s.age;
+    cout << "Enter Course: "; cin.ignore(); cin.getline(s.course, 50);
+
+    outFile.write(reinterpret_cast<char*>(&s), sizeof(Student));
+    outFile.close();
+    cout << "\nRecord added successfully!\n";
+}
+
+// Function to display all records
+void displayAll() {
+    Student s;
+    ifstream inFile("students.dat", ios::binary);
+
+    if (!inFile) {
+        cout << "\nNo records found.";
+        return;
+    }
+
+    cout << "\n--- Student Records ---\n";
+    cout << left << setw(5) << "ID" << setw(20) << "Name" << setw(5) << "Age" << setw(15) << "Course" << endl;
+    
+    while (inFile.read(reinterpret_cast<char*>(&s), sizeof(Student))) {
+        cout << left << setw(5) << s.id << setw(20) << s.name << setw(5) << s.age << setw(15) << s.course << endl;
+    }
+    inFile.close();
+}
+
+// Function to update a record
+void updateStudent() {
+    int id;
+    bool found = false;
+    Student s;
+    fstream file("students.dat", ios::binary | ios::in | ios::out);
+
+    cout << "\nEnter ID to update: "; cin >> id;
+
+    while (file.read(reinterpret_cast<char*>(&s), sizeof(Student))) {
+        if (s.id == id) {
+            cout << "Enter New Name: "; cin.ignore(); cin.getline(s.name, 50);
+            cout << "Enter New Age: "; cin >> s.age;
+            cout << "Enter New Course: "; cin.ignore(); cin.getline(s.course, 50);
+
+            int pos = -1 * static_cast<int>(sizeof(Student));
+            file.seekp(pos, ios::cur);
+            file.write(reinterpret_cast<char*>(&s), sizeof(Student));
+            found = true;
+            break;
+        }
+    }
+    file.close();
+    if (found) cout << "\nUpdate successful!";
+    else cout << "\nRecord not found.";
+}
+
+// Function to delete a record
+void deleteStudent() {
+    int id;
+    Student s;
+    ifstream inFile("students.dat", ios::binary);
+    ofstream outFile("temp.dat", ios::binary);
+
+    cout << "\nEnter ID to delete: "; cin >> id;
+
+    while (inFile.read(reinterpret_cast<char*>(&s), sizeof(Student))) {
+        if (s.id != id) {
+            outFile.write(reinterpret_cast<char*>(&s), sizeof(Student));
+        }
+    }
+
+    inFile.close();
+    outFile.close();
+    remove("students.dat");
+    rename("temp.dat", "students.dat");
+    cout << "\nRecord deleted successfully (if it existed).";
+}
+
+int main() {
+    int choice;
+
+    while (true) {
+        cout << "\n--- Student Management System ---";
+        cout << "\n1. Add Student";
+        cout << "\n2. Display All Students";
+        cout << "\n3. Update Student";
+        cout << "\n4. Delete Student";
+        cout << "\n5. Exit";
+        cout << "\nEnter choice: ";
+        cin >> choice;
+
+        switch (choice) {
+            case 1: addStudent(); break;
+            case 2: displayAll(); break;
+            case 3: updateStudent(); break;
+            case 4: deleteStudent(); break;
+            case 5: exit(0);
+            default: cout << "\nInvalid choice!";
+        }
+    }
+    return 0;
+}
+
